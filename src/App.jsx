@@ -106,6 +106,56 @@ function StudentWorkspace({ search }) {
   );
 }
 
+
+function OperationsWorkspace({ page }) {
+  const defaults = {
+    Courses: [{id:'CR-01',name:'Computer Basics',duration:'8 weeks',fee:'25000',students:24},{id:'CR-02',name:'Graphics Design',duration:'10 weeks',fee:'40000',students:18},{id:'CR-03',name:'Web Development',duration:'12 weeks',fee:'60000',students:15}],
+    Instructors: [{id:'IN-01',name:'Mr. Samuel',specialty:'Computer Fundamentals',phone:'08000000011',status:'Active'},{id:'IN-02',name:'Miss Esther',specialty:'Graphics Design',phone:'08000000012',status:'Active'}],
+    Attendance: [],
+    Payments: []
+  };
+  const [records,setRecords] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('gpower_'+page.toLowerCase()+'_v1')) || defaults[page] || []; }
+    catch { return defaults[page] || []; }
+  });
+  const [formOpen,setFormOpen] = useState(false);
+  const [draft,setDraft] = useState({});
+  const [message,setMessage] = useState('');
+  React.useEffect(() => { localStorage.setItem('gpower_'+page.toLowerCase()+'_v1',JSON.stringify(records)); },[records,page]);
+  const config = {
+    Courses:{desc:'Create and maintain the training programmes offered at your centre.',fields:[['name','Course name'],['duration','Duration'],['fee','Course fee (₦)']],headers:['COURSE','DURATION','FEE','ENROLLED']},
+    Instructors:{desc:'Keep instructor profiles and teaching assignments organised.',fields:[['name','Instructor name'],['specialty','Specialty'],['phone','Phone number']],headers:['INSTRUCTOR','SPECIALTY','PHONE','STATUS']},
+    Payments:{desc:'Record learner fee payments and keep a simple payment register.',fields:[['student','Student name'],['amount','Amount paid (₦)'],['method','Payment method']],headers:['STUDENT','AMOUNT','METHOD','DATE']},
+    Attendance:{desc:'Record daily attendance for learners in your classes.',fields:[['student','Student name'],['course','Course']],headers:['STUDENT','COURSE','DATE','ATTENDANCE']}
+  }[page];
+  const save = e => {
+    e.preventDefault();
+    const row = {...draft,id:'GK-'+Date.now().toString().slice(-7),date:new Date().toLocaleDateString('en-NG')};
+    setRecords(old=>[row,...old]); setDraft({}); setFormOpen(false); setMessage(page==='Payments'?'Payment recorded.':page==='Attendance'?'Attendance entry added.':page==='Courses'?'Course created.':'Instructor added.');
+  };
+  const mark = (id,status) => setRecords(old=>old.map(r=>r.id===id?{...r,status}:r));
+  const remove = id => { if(window.confirm('Delete this record?')) setRecords(old=>old.filter(r=>r.id!==id)); };
+  const money = n => '₦'+Number(n||0).toLocaleString('en-NG');
+  if(page==='Reports') return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE INSIGHTS</div><h1>Reports & Analytics<span>.</span></h1><p>Summary of the information currently saved in this browser.</p></div><button className="secondary-action" onClick={()=>window.print()}>Print report</button></div><div className="student-stats"><article className="metric-card"><div className="metric-top">Students registered</div><div className="metric-value">{(()=>{try{return JSON.parse(localStorage.getItem('gpower_students_v1')||'[]').length}catch{return 0}})()}</div></article><article className="metric-card"><div className="metric-top">Payments recorded</div><div className="metric-value">{(()=>{try{return JSON.parse(localStorage.getItem('gpower_payments_v1')||'[]').length}catch{return 0}})()}</div></article><article className="metric-card"><div className="metric-top">Total payments</div><div className="metric-value">{money((()=>{try{return JSON.parse(localStorage.getItem('gpower_payments_v1')||'[]').reduce((a,b)=>a+Number(b.amount||0),0)}catch{return 0}})())}</div></article></div><div className="panel report-note"><h2>Reporting note</h2><p>These summaries reflect entries stored on this device only. Once the secure cloud database is connected, reports can cover all authorised staff and devices.</p></div></div>;
+  if(page==='Settings') return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">WORKSPACE PREFERENCES</div><h1>Settings<span>.</span></h1><p>Manage basic centre information shown in this workspace.</p></div></div><SettingsPanel/></div>;
+  if(page==='AI Assistant') return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">GPOWER INTELLIGENCE</div><h1>AI Assistant<span>.</span></h1><p>Your future AI helper for training operations and learning support.</p></div></div><div className="panel ai-placeholder"><div className="ai-orb"><Sparkles size={27}/></div><h2>Your training-centre assistant</h2><p>The assistant interface is ready for the AI service connection. Live AI answers are not enabled yet because no provider key has been configured.</p><div className="ai-capabilities"><span>Course explanations</span><span>Learning support</span><span>Admin insights</span></div></div></div>;
+  if(!config) return null;
+  const columns = page==='Courses' ? ['name','duration','fee','students'] : page==='Instructors' ? ['name','specialty','phone','status'] : page==='Payments' ? ['student','amount','method','date'] : ['student','course','date','status'];
+  return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE MANAGEMENT</div><h1>{page}<span>.</span></h1><p>{config.desc}</p></div><button className="primary-action" onClick={()=>{setDraft({});setFormOpen(true)}}>{page==='Payments'?'Record payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create course':'Add instructor'}</button></div>
+    {message&&<div className="notice"><ShieldCheck size={16}/><span>{message}</span><button onClick={()=>setMessage('')}><X size={14}/></button></div>}
+    <section className="panel activity-panel"><div className="panel-heading activity-heading"><div><h2>{page} register</h2><p>{records.length} record(s)</p></div><span className="local-label">LOCAL RECORDS</span></div><div className="table-wrap"><table><thead><tr>{config.headers.map(h=><th key={h}>{h}</th>)}<th>ACTIONS</th></tr></thead><tbody>{records.map(r=><tr key={r.id}>{columns.map(k=><td key={k}>{k==='fee'||k==='amount'?money(r[k]):k==='status'?<span className={'status '+(r[k]==='Present'||r[k]==='Active'?'present':'late')}><i/>{r[k]||'Pending'}</span>:r[k]||'—'}</td>)}<td><div className="row-actions">{page==='Attendance'&&<><button onClick={()=>mark(r.id,'Present')}>Present</button><button onClick={()=>mark(r.id,'Absent')}>Absent</button></>}<button onClick={()=>remove(r.id)} aria-label="Delete record"><Trash2 size={15}/></button></div></td></tr>)}{records.length===0&&<tr><td colSpan={config.headers.length+1} className="empty-state">No records yet. Use the button above to add the first one.</td></tr>}</tbody></table></div></section>
+    <p className="storage-note"><ShieldCheck size={14}/> Saved locally in this browser. Cloud sync is a separate next step.</p>
+    {formOpen&&<div className="modal-backdrop"><form className="student-modal" onSubmit={save}><div className="modal-heading"><div><h2>{page==='Payments'?'Record a payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create a course':'Add instructor'}</h2><p>Complete the details to save this entry.</p></div><button type="button" className="icon-button" onClick={()=>setFormOpen(false)}><X size={18}/></button></div>{config.fields.map(([key,label])=><label key={key}>{label}<input required type={key==='fee'||key==='amount'?'number':'text'} min={key==='fee'||key==='amount'?'0':undefined} value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}<div className="modal-actions"><button type="button" className="secondary-action" onClick={()=>setFormOpen(false)}>Cancel</button><button className="primary-action" type="submit"><Save size={15}/>Save record</button></div></form></div>}
+  </div>;
+}
+function SettingsPanel(){
+ const [centre,setCentre]=useState(()=>{try{return JSON.parse(localStorage.getItem('gpower_settings')||'{"name":"GPower Computer Kernel","email":"","phone":"","address":""}')}catch{return {name:'GPower Computer Kernel',email:'',phone:'',address:''}}});
+ const [saved,setSaved]=useState(false);
+ const update=(k,v)=>setCentre(old=>({...old,[k]:v}));
+ const save=e=>{e.preventDefault();localStorage.setItem('gpower_settings',JSON.stringify(centre));setSaved(true)};
+ return <form className="panel settings-form" onSubmit={save}><h2>Centre profile</h2><p>Basic organisation details.</p>{[['name','Centre name'],['email','Contact email'],['phone','Phone number'],['address','Centre address']].map(([k,l])=><label key={k}>{l}<input value={centre[k]||''} onChange={e=>update(k,e.target.value)}/></label>)}<button className="primary-action" type="submit"><Save size={15}/> Save settings</button>{saved&&<span className="settings-saved">Settings saved on this device.</span>}</form>;
+}
+
 function App() {
   const [active, setActive] = useState('Overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -167,7 +217,7 @@ function App() {
         </header>
 
         <div className="content">
-          {active === "Students" ? <StudentWorkspace search={search} /> : <>
+          {active === "Students" ? <StudentWorkspace search={search} /> : ["Courses","Instructors","Attendance","Payments","Reports","AI Assistant","Settings"].includes(active) ? <OperationsWorkspace page={active} /> : <>
           <div className="welcome-row">
             <div><div className="eyebrow"><span className="live-dot"/> CENTRE OVERVIEW</div><h1>Good afternoon, Admin<span>.</span></h1><p>Here’s what’s happening at your training centre today.</p></div>
             <button className="date-pill"><CalendarDays size={16}/> December 30, 2026 <ChevronDown size={14}/></button>
