@@ -104,3 +104,42 @@
 .qr-reader select{padding:7px;border:1px solid #eadde0;border-radius:7px}
 .scanner-hint{font-size:12px;color:#83777b;text-align:center}
 @media print{.id-card-qr{margin:10px auto}.id-card-qr small{font-size:7px}}
+
+
+/* Double-sided GPCK student identity card */
+.id-card-sheet{display:flex;justify-content:center;align-items:stretch;gap:12px;margin:12px auto 22px;max-width:720px}
+.id-card-sheet .id-card-preview{width:calc(50% - 6px);max-width:340px;min-height:220px;height:auto;margin:0;padding:13px;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 22px #4a17200d}
+.id-card-front .id-card-brand{flex-direction:row;align-items:center;justify-content:center;gap:8px;border-bottom:1px solid #eadde0;padding-bottom:7px}
+.id-card-front .id-card-brand strong{font-size:17px}
+.id-card-front .id-card-brand span{font-size:7px;letter-spacing:1px}
+.id-card-front .id-card-logo{max-width:42px;max-height:34px;margin:0}
+.id-card-front-main{display:flex;align-items:flex-start;gap:10px;margin-top:9px;text-align:left}
+.id-card-front .id-card-photo{width:76px;height:88px;flex:none;margin:0;border-radius:6px}
+.id-card-front-info{min-width:0;flex:1}
+.id-card-front-info h3{font-size:13px;line-height:1.2;margin:2px 0 4px;overflow-wrap:anywhere}
+.id-card-front .id-card-role{font-size:8px;letter-spacing:1.2px}
+.id-card-front .id-card-details{grid-template-columns:58px 1fr;gap:4px 6px;margin-top:7px;padding-top:7px}
+.id-card-front .id-card-details span{font-size:7px;letter-spacing:.5px}
+.id-card-front .id-card-details strong{font-size:8px}
+.id-card-footer,.id-card-back-footer{text-align:center;font-size:7px;letter-spacing:1px;color:#9b858b;margin-top:7px}
+.id-card-back-heading{text-align:center;border-bottom:1px solid #eadde0;padding-bottom:7px;color:#a12640}
+.id-card-back-heading strong{display:block;font-size:12px;letter-spacing:.6px}
+.id-card-back-heading span{display:block;font-size:7px;letter-spacing:1.5px;margin-top:3px;color:#88777c}
+.id-card-back-content{display:flex;align-items:center;justify-content:center;gap:10px;flex:1;padding:8px 0}
+.id-card-back .id-card-qr{margin:0;padding:5px;gap:3px}
+.id-card-back .id-card-qr svg{width:92px;height:92px}
+.id-card-back .id-card-qr small{font-size:6px;letter-spacing:.3px;text-align:center;max-width:105px}
+.id-card-return{flex:1;min-width:0;text-align:left}
+.id-card-return>strong{font-size:9px;color:#a12640;letter-spacing:.3px}
+.id-card-return p{font-size:8px;line-height:1.4;color:#685b5f;margin:5px 0}
+.id-card-return b{display:block;font-size:10px;letter-spacing:.4px;color:#30262a;margin:4px 0}
+.id-card-return small{display:block;font-size:7px;color:#88777c;margin-top:5px}
+.id-card-back.template-premium{background:linear-gradient(145deg,#321c25,#512737);border:2px solid #c9a45e}
+.template-premium .id-card-back-heading{border-color:#795265;color:#e7ca88}
+.template-premium .id-card-back-heading span,.template-premium .id-card-back-footer,.template-premium .id-card-return p,.template-premium .id-card-return small{color:#e0cbd1}
+.template-premium .id-card-return>strong{color:#e7ca88}
+.template-premium .id-card-return b{color:#fff}
+.template-premium .id-card-back .id-card-qr{border:1px solid #c9a45e}
+.id-card-back.template-modern{border-radius:6px;border-top:6px solid #a71930;text-align:center}
+@media(max-width:620px){.id-card-sheet{flex-direction:column;align-items:center;gap:10px}.id-card-sheet .id-card-preview{width:100%;max-width:340px;min-height:220px}}
+@media print{.id-card-sheet{display:flex;gap:12px}.id-card-sheet .id-card-preview{width:3.375in;height:2.125in;min-height:2.125in;max-width:none;margin:0;padding:10px;box-shadow:none}.id-card-front .id-card-photo{width:68px;height:78px}.id-card-back .id-card-qr svg{width:88px;height:88px}}
