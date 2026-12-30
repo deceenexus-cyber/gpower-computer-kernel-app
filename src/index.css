@@ -44,3 +44,19 @@
 .passport-placeholder{display:grid;place-items:center;background:#f7eaed;color:#a71930;font-size:10px;font-weight:800;letter-spacing:1px}
 .passport-file-label{display:inline-flex!important;align-items:center;justify-content:center;background:#fff;border:1px solid #e7dadd;border-radius:7px;padding:9px 12px;font-size:10px!important;color:#9b2037!important;cursor:pointer;margin:0!important}
 .passport-file-label input{display:none!important}
+
+
+/* Student profile and printable identity card */
+.profile-modal{max-width:480px}
+.id-card-preview{max-width:340px;margin:10px auto 22px;padding:22px;border:1px solid #ead5da;border-top:5px solid #a12640;border-radius:16px;background:linear-gradient(145deg,#fff,#fff8f9);text-align:center;box-shadow:0 12px 30px #4a17200d}
+.id-card-brand{display:flex;flex-direction:column;color:#a12640;line-height:1.2}
+.id-card-brand strong{font-size:23px;letter-spacing:1px}
+.id-card-brand span{font-size:9px;letter-spacing:2px;color:#76656a}
+.id-card-photo{display:block;width:104px;height:120px;object-fit:cover;margin:18px auto 10px;border:3px solid #f0dfe3;border-radius:9px}
+.id-card-placeholder{display:flex;align-items:center;justify-content:center;background:#f7e9ec;color:#a12640;font-size:25px;font-weight:800}
+.id-card-preview h3{margin:8px 0 3px;font-size:18px;color:#30262a}
+.id-card-role{margin:0;color:#a12640;font-size:10px;font-weight:800;letter-spacing:2px}
+.id-card-details{display:grid;grid-template-columns:1fr 1.4fr;gap:8px 12px;text-align:left;border-top:1px solid #eadde0;margin-top:16px;padding-top:14px}
+.id-card-details span{font-size:9px;color:#88777c;font-weight:700;letter-spacing:1px}
+.id-card-details strong{font-size:11px;color:#382d31;overflow-wrap:anywhere}
+@media(max-width:520px){.profile-modal{width:calc(100% - 24px);padding:18px}.id-card-preview{padding:18px}}
