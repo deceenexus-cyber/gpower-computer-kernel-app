@@ -247,7 +247,8 @@ function Dashboard({ userId }) {
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [overview,setOverview] = useState({students:0,courses:0,attendance:'—',payments:'₦0'});
-  React.useEffect(()=>{Promise.all([getRows('students',userId),getRows('courses',userId),getRows('attendance',userId),getRows('payments',userId)]).then(([s,c,a,p])=>{const present=a.filter(x=>x.status==='present').length;setOverview({students:s.length,courses:c.length,attendance:a.length?Math.round(present/a.length*100)+'%':'—',payments:'₦'+p.reduce((n,x)=>n+Number(x.amount||0),0).toLocaleString('en-NG')});}).catch(e=>setNotice(e.message));},[userId]);
+  const [upcomingBirthdays,setUpcomingBirthdays]=useState([]);
+  React.useEffect(()=>{Promise.all([getRows('students',userId),getRows('courses',userId),getRows('attendance',userId),getRows('payments',userId)]).then(([s,c,a,p])=>{const present=a.filter(x=>x.status==='present').length;setOverview({students:s.length,courses:c.length,attendance:a.length?Math.round(present/a.length*100)+'%':'—',payments:'₦'+p.reduce((n,x)=>n+Number(x.amount||0),0).toLocaleString('en-NG')});const today=new Date();today.setHours(0,0,0,0);const upcoming=s.filter(x=>x.date_of_birth).map(x=>{const dob=new Date(x.date_of_birth+'T12:00:00');let next=new Date(today.getFullYear(),dob.getMonth(),dob.getDate(),12);if(next<today)next=new Date(today.getFullYear()+1,dob.getMonth(),dob.getDate(),12);return {...x,nextBirthday:next,daysUntil:Math.round((next-today)/86400000)};}).filter(x=>x.daysUntil<=30).sort((a,b)=>a.daysUntil-b.daysUntil);setUpcomingBirthdays(upcoming);}).catch(e=>setNotice(e.message));},[userId]);
 
   const selectPage = (name) => {
     setActive(name);
@@ -322,6 +323,8 @@ function Dashboard({ userId }) {
               </article>;
             })}
           </section>
+
+          <section className="panel activity-panel birthday-panel"><div className="panel-heading activity-heading"><div><h2>Upcoming birthdays 🎂</h2><p>Students celebrating in the next 30 days</p></div><span className="local-label">{upcomingBirthdays.length} upcoming</span></div>{upcomingBirthdays.length?<div className="birthday-list">{upcomingBirthdays.map(student=><div className="birthday-row" key={student.id}><div className="birthday-avatar">{student.full_name.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase()}</div><div className="birthday-person"><strong>{student.full_name}</strong><small>{student.date_of_birth?.slice(5)} · {student.daysUntil===0?'Today':student.daysUntil===1?'Tomorrow':'In '+student.daysUntil+' days'}</small></div><a className="text-action" href={'https://wa.me/'+(student.phone||'').replace(/\\D/g,'')+'?text='+encodeURIComponent('Happy birthday, '+student.full_name+'! 🎉 Wishing you a wonderful year ahead from GPOWER COMPUTER KERNEL.') } target="_blank" rel="noreferrer">Wish on WhatsApp ↗</a></div>)}</div>:<div className="empty-state">No birthdays in the next 30 days. Add dates of birth to student profiles to see reminders here.</div>}</section>
 
           <section className="middle-grid">
             <article className="panel enrollment-panel">
