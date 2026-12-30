@@ -190,7 +190,7 @@ function OperationsWorkspace({ page, userId }) {
    const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
    const lines=[['Student','Course','Date','Status','Notes'].map(quote).join(','),
      ...records.map(r=>[studentName(r.student_id),courseName(r.course_id),r.attendance_date,r.status,r.notes].map(quote).join(','))];
-   const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+   const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
    const url=URL.createObjectURL(blob);
    const link=document.createElement('a');link.href=url;link.download='GPOWER-attendance-'+new Date().toISOString().slice(0,10)+'.csv';link.click();URL.revokeObjectURL(url);
  };
