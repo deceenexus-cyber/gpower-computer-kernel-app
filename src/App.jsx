@@ -103,8 +103,9 @@ function OperationsWorkspace({ page, userId }) {
      if(student.status!=='active')throw new Error(student.full_name+' is not an active student. Attendance was not marked.');
      const now=new Date();
      const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-     const {data:existing,error:checkError}=await supabase.from('attendance').select('id,status').eq('owner_id',userId).eq('student_id',student.id).eq('attendance_date',today).maybeSingle();
+     const {data:existingRows,error:checkError}=await supabase.from('attendance').select('id,status').eq('owner_id',userId).eq('student_id',student.id).eq('attendance_date',today).limit(1);
      if(checkError)throw checkError;
+     const existing=existingRows?.[0];
      if(existing){setMessage(student.full_name+' is already marked '+existing.status+' for today. No duplicate entry created.');return;}
      await insertRow('attendance',userId,{student_id:student.id,course_id:student.course_id||null,attendance_date:today,status:'present',notes:'Marked present by administrator QR scan'});
      setMessage('✓ '+student.full_name+' marked PRESENT successfully.');
