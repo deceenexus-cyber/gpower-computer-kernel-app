@@ -71,3 +71,23 @@
 .logo-upload-label{display:inline-flex;align-items:center;width:max-content;padding:9px 13px;border-radius:8px;background:#9e233c;color:white;font-size:11px;font-weight:700;cursor:pointer}
 .logo-upload-label input{display:none}
 .id-card-logo{display:block;max-width:75px;max-height:55px;object-fit:contain;margin:0 auto 8px}
+
+/* Selectable student ID card templates */
+.template-picker{display:block;font-size:10px;font-weight:800;color:#63575a;margin:0 0 12px}
+.template-picker select{display:block;width:100%;height:38px;margin-top:6px;padding:0 10px;border:1px solid #e9e1e3;border-radius:7px;background:#fff;color:#382d30;font-size:11px}
+.id-card-preview.template-premium{background:linear-gradient(145deg,#321c25,#512737);border:2px solid #c9a45e;border-top:6px solid #d6b66f;color:#fff;box-shadow:0 12px 30px #321c2526}
+.template-premium .id-card-brand,.template-premium .id-card-brand span,.template-premium .id-card-preview h3{color:#e7ca88}
+.template-premium .id-card-brand span{color:#e4d7c2}
+.template-premium h3{color:#fff}
+.template-premium .id-card-role{color:#e7ca88}
+.template-premium .id-card-details{border-color:#795265}
+.template-premium .id-card-details span{color:#d0b9c2}
+.template-premium .id-card-details strong{color:#fff}
+.template-premium .id-card-photo{border-color:#c9a45e}
+.id-card-preview.template-modern{background:#fff;border:1px solid #dce1e7;border-top:9px solid #a71930;border-radius:8px;text-align:left;box-shadow:none}
+.template-modern .id-card-brand{align-items:flex-start}
+.template-modern .id-card-photo{margin:17px 0 10px;border-radius:5px}
+.template-modern h3{text-align:left}
+.template-modern .id-card-role{text-align:left}
+.template-modern .id-card-details{background:#f4f5f7;border:0;padding:12px;border-radius:7px}
+@media(max-width:520px){.template-picker{margin-bottom:10px}}
