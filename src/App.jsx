@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays,
-  ChartNoAxesCombined, ChevronDown, CircleHelp, Command, CreditCard,
+  BarChart3, ChevronDown, CircleHelp, Command, CreditCard,
   GraduationCap, LayoutDashboard, Menu, MoreHorizontal, Search, Settings,
   ShieldCheck, Sparkles, Users, Wallet, X
 } from 'lucide-react';
@@ -16,7 +16,7 @@ const navGroups = [
   { label: 'MANAGEMENT', items: [
     { name: 'Attendance', icon: CalendarDays },
     { name: 'Payments', icon: Wallet },
-    { name: 'Reports', icon: ChartNoAxesCombined },
+    { name: 'Reports', icon: BarChart3 },
   ]},
   { label: 'INTELLIGENCE', items: [
     { name: 'AI Assistant', icon: Sparkles },
