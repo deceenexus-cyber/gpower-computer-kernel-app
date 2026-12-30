@@ -154,6 +154,7 @@ function StudentWorkspace({ search, userId }) {
 function OperationsWorkspace({ page, userId }) {
  const [records,setRecords]=useState([]),[students,setStudents]=useState([]),[courses,setCourses]=useState([]),[formOpen,setFormOpen]=useState(false),[draft,setDraft]=useState({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [scanOpen,setScanOpen]=useState(false),[scanBusy,setScanBusy]=useState(false);
+ const [bulkMarkBusy,setBulkMarkBusy]=useState(false);
  const table={Courses:'courses',Instructors:'instructors',Attendance:'attendance',Payments:'payments'}[page];
  const load=async()=>{try{if(table){const data=await getRows(table,userId);setRecords(data);}if(['Attendance','Payments'].includes(page)){const [s,c]=await Promise.all([getRows('students',userId),getRows('courses',userId)]);setStudents(s);setCourses(c);}}catch(e){setMessage(e.message);}};
  React.useEffect(()=>{load();},[page,userId]);
@@ -166,6 +167,33 @@ function OperationsWorkspace({ page, userId }) {
  const save=async e=>{e.preventDefault();setBusy(true);try{let values={...draft};if(page==='Courses')values.fee=Number(values.fee||0);if(page==='Payments'){values.amount=Number(values.amount);values.payment_date=new Date().toISOString().slice(0,10);}if(page==='Attendance'){values.attendance_date=new Date().toISOString().slice(0,10);}await insertRow(table,userId,values);setDraft({});setFormOpen(false);setMessage('Saved successfully to the cloud database.');await load();}catch(e){setMessage(e.message);}finally{setBusy(false);}};
  const remove=async id=>{if(!window.confirm('Delete this record?'))return;try{await deleteRow(table,userId,id);await load();setMessage('Record deleted.');}catch(e){setMessage(e.message);}};
  const mark=async(id,status)=>{try{await updateRow('attendance',userId,id,{status:status.toLowerCase()});await load();}catch(e){setMessage(e.message);}};
+ const markAllActiveToday=async()=>{
+   setBulkMarkBusy(true);
+   try{
+     const activeStudents=students.filter(s=>s.status==='active');
+     if(!activeStudents.length){setMessage('There are no active students to mark.');return;}
+     const now=new Date();
+     const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+     const {data:existing,error:checkError}=await supabase.from('attendance').select('student_id').eq('owner_id',userId).eq('attendance_date',today);
+     if(checkError)throw checkError;
+     const already=new Set((existing||[]).map(x=>x.student_id));
+     const rows=activeStudents.filter(s=>!already.has(s.id)).map(s=>({owner_id:userId,student_id:s.id,course_id:s.course_id||null,attendance_date:today,status:'present',notes:'Bulk marked present by administrator'}));
+     if(!rows.length){setMessage('All active students already have an attendance record for today. No duplicates created.');return;}
+     const {error:saveError}=await supabase.from('attendance').insert(rows);
+     if(saveError)throw saveError;
+     setMessage(rows.length+' active student(s) marked PRESENT. '+already.size+' existing record(s) were left unchanged.');
+     await load();
+   }catch(e){setMessage(e.message||'Unable to bulk mark attendance.');}
+   finally{setBulkMarkBusy(false);}
+ };
+ const exportAttendanceCsv=()=>{
+   const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+   const lines=[['Student','Course','Date','Status','Notes'].map(quote).join(','),
+     ...records.map(r=>[studentName(r.student_id),courseName(r.course_id),r.attendance_date,r.status,r.notes].map(quote).join(','))];
+   const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');link.href=url;link.download='GPOWER-attendance-'+new Date().toISOString().slice(0,10)+'.csv';link.click();URL.revokeObjectURL(url);
+ };
  const scanAndMark=async raw=>{
    setScanOpen(false);setScanBusy(true);
    try{
@@ -193,7 +221,7 @@ function OperationsWorkspace({ page, userId }) {
  if(page==='Settings')return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">WORKSPACE PREFERENCES</div><h1>Settings<span>.</span></h1><p>Manage centre information.</p></div></div><SettingsPanel userId={userId}/></div>;
  if(page==='AI Assistant')return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">GPOWER INTELLIGENCE</div><h1>AI Assistant<span>.</span></h1><p>Your future AI helper for training operations.</p></div></div><div className="panel ai-placeholder"><div className="ai-orb"><Sparkles size={27}/></div><h2>Your training-centre assistant</h2><p>The interface is ready, but live AI answers are not enabled until an AI provider is configured.</p><div className="ai-capabilities"><span>Course explanations</span><span>Learning support</span><span>Admin insights</span></div></div></div>;
  const studentName=id=>students.find(s=>s.id===id)?.full_name||'Unknown student', courseName=id=>courses.find(c=>c.id===id)?.name||'—';
- return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE MANAGEMENT</div><h1>{page}<span>.</span></h1><p>{config.desc}</p></div>{page==='Attendance'&&<button className="secondary-action" disabled={scanBusy} onClick={()=>setScanOpen(true)}>{scanBusy?'Marking…':'Scan student ID'}</button>}<button className="primary-action" onClick={()=>{setDraft({});setFormOpen(true)}}>{page==='Payments'?'Record payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create course':'Add instructor'}</button></div>
+ return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE MANAGEMENT</div><h1>{page}<span>.</span></h1><p>{config.desc}</p></div>{page==='Attendance'&&<><button className="secondary-action" onClick={exportAttendanceCsv} disabled={!records.length}>Export attendance</button><button className="secondary-action" disabled={scanBusy} onClick={()=>setScanOpen(true}>{scanBusy?'Marking…':'Scan student ID'}</button><button className="secondary-action" disabled={bulkMarkBusy} onClick={markAllActiveToday}>{bulkMarkBusy?'Marking students…':'Mark all active present'}</button></>}<button className="primary-action" onClick={()=>{setDraft({});setFormOpen(true)}}>{page==='Payments'?'Record payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create course':'Add instructor'}</button></div>
  {message&&<div className="notice"><ShieldCheck size={16}/><span>{message}</span><button onClick={()=>setMessage('')}><X size={14}/></button></div>}
  <section className="panel activity-panel"><div className="panel-heading activity-heading"><div><h2>{page} register</h2><p>{records.length} cloud record(s)</p></div><span className="local-label">CLOUD SYNC</span></div><div className="table-wrap"><table><thead><tr>{config.headers.map(h=><th key={h}>{h}</th>)}<th>ACTIONS</th></tr></thead><tbody>{records.map(r=><tr key={r.id}>{page==='Courses'?<><td>{r.name}</td><td>{r.duration||'—'}</td><td>{money(r.fee)}</td></>:page==='Instructors'?<><td>{r.full_name}</td><td>{r.specialty||'—'}</td><td>{r.phone||'—'}</td></>:page==='Payments'?<><td>{studentName(r.student_id)}</td><td>{money(r.amount)}</td><td>{r.payment_method}</td><td>{r.payment_date}</td></>:<><td>{studentName(r.student_id)}</td><td>{courseName(r.course_id)}</td><td>{r.attendance_date}</td><td><span className={'status '+(r.status==='present'?'present':'late')}>{r.status}</span></td></>}<td><div className="row-actions">{page==='Attendance'&&<><button onClick={()=>mark(r.id,'present')}>Present</button><button onClick={()=>mark(r.id,'absent')}>Absent</button></>}<button onClick={()=>remove(r.id)} aria-label="Delete record"><Trash2 size={15}/></button></div></td></tr>)}{!records.length&&<tr><td colSpan={config.headers.length+1} className="empty-state">No records yet. Add the first one.</td></tr>}</tbody></table></div></section><p className="storage-note"><ShieldCheck size={14}/> Changes are saved to the secure cloud database.</p>
  {scanOpen&&<AttendanceQrScanner onScan={scanAndMark} onClose={()=>setScanOpen(false)}/>}{formOpen&&<div className="modal-backdrop"><form className="student-modal" onSubmit={save}><div className="modal-heading"><div><h2>{page==='Payments'?'Record a payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create a course':'Add instructor'}</h2><p>Complete the details to save this entry.</p></div><button type="button" className="icon-button" onClick={()=>setFormOpen(false)}><X size={18}/></button></div>{config.fields.map(([key,label])=><label key={key}>{label}{key==='student_id'?<select required value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}><option value="">Select student</option>{students.map(s=><option key={s.id} value={s.id}>{s.full_name}</option>)}</select>:key==='course_id'?<select value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}><option value="">No course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>:key==='status'?<select value={draft[key]||'present'} onChange={e=>setDraft({...draft,[key]:e.target.value})}><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option></select>:<input required type={key==='fee'||key==='amount'?'number':'text'} min={key==='fee'||key==='amount'?'0':undefined} value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}/>}</label>)}{page==='Payments'&&<label>Reference (optional)<input value={draft.reference||''} onChange={e=>setDraft({...draft,reference:e.target.value})}/></label>}<div className="modal-actions"><button type="button" className="secondary-action" onClick={()=>setFormOpen(false)}>Cancel</button><button disabled={busy} className="primary-action" type="submit"><Save size={15}/>{busy?'Saving…':'Save record'}</button></div></form></div>}</div>;
