@@ -143,3 +143,15 @@
 .id-card-back.template-modern{border-radius:6px;border-top:6px solid #a71930;text-align:center}
 @media(max-width:620px){.id-card-sheet{flex-direction:column;align-items:center;gap:10px}.id-card-sheet .id-card-preview{width:100%;max-width:340px;min-height:220px}}
 @media print{.id-card-sheet{display:flex;gap:12px}.id-card-sheet .id-card-preview{width:3.375in;height:2.125in;min-height:2.125in;max-width:none;margin:0;padding:10px;box-shadow:none}.id-card-front .id-card-photo{width:68px;height:78px}.id-card-back .id-card-qr svg{width:88px;height:88px}}
+
+
+/* Student workspace quick actions */
+.student-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0 22px}
+.student-action-card{display:flex;align-items:center;gap:14px;width:100%;min-height:104px;padding:18px;text-align:left;background:#fff;border:1px solid #eadde0;border-radius:14px;color:#34252a;cursor:pointer;box-shadow:0 5px 18px rgba(75,25,36,.045);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.student-action-card:hover:not(:disabled){transform:translateY(-2px);border-color:#c87988;box-shadow:0 9px 22px rgba(75,25,36,.09)}
+.student-action-card:disabled{opacity:.55;cursor:not-allowed}
+.student-action-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:12px;background:#fff0f2;color:#a71930}
+.student-action-card strong{display:block;font-size:15px;font-weight:750;margin-bottom:5px}
+.student-action-card small{display:block;color:#85777b;font-size:12px;line-height:1.45}
+.student-action-arrow{margin-left:auto;color:#a71930;font-size:22px}
+@media(max-width:640px){.student-action-grid{grid-template-columns:1fr;gap:10px}.student-action-card{min-height:88px;padding:14px}}
