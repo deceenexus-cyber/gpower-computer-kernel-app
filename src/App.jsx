@@ -86,11 +86,13 @@ function Dashboard({ userId }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
+  const [overview,setOverview] = useState({students:0,courses:0,attendance:'—',payments:'₦0'});
+  React.useEffect(()=>{Promise.all([getRows('students',userId),getRows('courses',userId),getRows('attendance',userId),getRows('payments',userId)]).then(([s,c,a,p])=>{const present=a.filter(x=>x.status==='present').length;setOverview({students:s.length,courses:c.length,attendance:a.length?Math.round(present/a.length*100)+'%':'—',payments:'₦'+p.reduce((n,x)=>n+Number(x.amount||0),0).toLocaleString('en-NG')});}).catch(e=>setNotice(e.message));},[userId]);
 
   const selectPage = (name) => {
     setActive(name);
     setSidebarOpen(false);
-    if (name !== 'Overview') setNotice(name + ' workspace selected. Connect the database to load live records.');
+    if (name !== 'Overview') setNotice(name + ' workspace selected. Cloud records are synced to this administrator account.');
     else setNotice('');
   };
 
@@ -155,7 +157,7 @@ function Dashboard({ userId }) {
               const Icon = metric.icon;
               return <article className="metric-card" key={metric.label}>
                 <div className="metric-top"><span>{metric.label}</span><div className={`metric-icon metric-icon-${i}`}><Icon size={18}/></div></div>
-                <div className="metric-value">{metric.value}</div>
+                <div className="metric-value">{i===0?overview.students:i===1?overview.courses:i===2?overview.attendance:overview.payments}</div>
                 <div className="metric-foot"><span className="trend"><ArrowUpRight size={14}/>{metric.change}</span><span>{metric.note}</span></div>
               </article>;
             })}
