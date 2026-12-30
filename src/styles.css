@@ -17,3 +17,13 @@
 @media(max-width:1100px){.sidebar{width:225px}.main-area{margin-left:225px}.content{padding:28px 24px}.topbar{padding:0 24px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .25s ease;width:270px}.sidebar.sidebar-open{transform:translateX(0)}.scrim{position:fixed;inset:0;background:#080407b8;border:0;z-index:4}.main-area{margin-left:0}.topbar{height:62px;padding:0 16px}.mobile-menu{display:inline-flex!important}.topbar-left{display:flex;align-items:center;gap:10px}.topbar-actions{gap:10px}.search-box{width:38px;padding:0 10px}.search-box input,.search-box kbd{display:none}.search-box:focus-within{width:170px}.search-box:focus-within input{display:block}.top-avatar{width:28px;height:28px}.content{padding:27px 16px 18px}.welcome-row{align-items:flex-start;gap:15px;flex-direction:column}.welcome-row h1{font-size:25px}.date-pill{font-size:9px}.metric-grid{gap:10px}.metric-card{padding:14px;min-height:120px}.metric-value{font-size:23px}.metric-top{font-size:9px}.middle-grid{grid-template-columns:1fr}.panel{padding:16px}.bar-chart{gap:7px}.activity-panel{padding:16px 12px 5px}.activity-heading{align-items:flex-start;gap:10px}.text-action{white-space:nowrap;font-size:9px}.footer{gap:10px;flex-direction:column}.mobile-close{display:inline-flex!important;margin-left:auto;color:#a68e97}}
 @media(max-width:390px){.metric-grid{grid-template-columns:1fr 1fr}.metric-card{padding:12px}.metric-value{font-size:21px}.metric-icon{width:27px;height:27px}.breadcrumb{font-size:10px}}
+
+.birthday-panel{margin:22px 0}
+.birthday-list{display:flex;flex-direction:column}
+.birthday-row{display:flex;align-items:center;gap:13px;padding:13px 18px;border-top:1px solid #f0e7e9}
+.birthday-avatar{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fae8ec;color:#a71930;font-size:12px;font-weight:800}
+.birthday-person{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.birthday-person strong{font-size:13px;color:#35282c}
+.birthday-person small{font-size:11px;color:#887a7e}
+.birthday-row .text-action{white-space:nowrap;text-decoration:none;font-size:11px;font-weight:700;color:#a71930}
+@media(max-width:600px){.birthday-row{padding:12px 10px;gap:9px}.birthday-row .text-action{font-size:10px}.birthday-avatar{width:34px;height:34px}}
