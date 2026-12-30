@@ -223,7 +223,7 @@ function App() {
             <article className="panel enrollment-panel">
               <div className="panel-heading"><div><h2>Enrolment overview</h2><p>Student registrations through the year</p></div><button className="select-period">This year <ChevronDown size={14}/></button></div>
               <div className="chart-summary"><strong>0</strong><span>No enrolment data yet</span></div>
-<div className="chart-empty">Your enrolment chart will appear here when real student registrations are added.</div>)}</div>
+<div className="chart-empty">Your enrolment chart will appear here when real student registrations are added.</div>
             </article>
             <article className="panel quick-panel">
               <div className="panel-heading"><div><h2>Quick actions</h2><p>Shortcuts to common tasks</p></div></div>
