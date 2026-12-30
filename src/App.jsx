@@ -24,32 +24,19 @@ const navGroups = [
 ];
 
 const metrics = [
-  { label: 'Total students', value: '128', change: '+12.8%', positive: true, icon: Users, note: 'vs. last month' },
-  { label: 'Active courses', value: '12', change: '+2 new', positive: true, icon: BookOpen, note: 'this term' },
-  { label: 'Attendance rate', value: '94.2%', change: '+4.6%', positive: true, icon: Activity, note: 'vs. last month' },
-  { label: 'Fees collected', value: '₦2.4m', change: '+8.2%', positive: true, icon: Wallet, note: 'vs. last month' },
+  { label: 'Total students', value: '0', change: 'No records', positive: true, icon: Users, note: 'registered' },
+  { label: 'Active courses', value: '0', change: 'No records', positive: true, icon: BookOpen, note: 'created' },
+  { label: 'Attendance rate', value: '—', change: 'No records', positive: true, icon: Activity, note: 'attendance entries' },
+  { label: 'Fees collected', value: '₦0', change: 'No records', positive: true, icon: Wallet, note: 'payments recorded' },
 ];
-
-const learners = [
-  { initials: 'AO', name: 'Amina Okafor', course: 'Graphics Design', date: 'Today, 09:12 AM', status: 'Present', color: 'rose' },
-  { initials: 'DA', name: 'Daniel Adeyemi', course: 'Web Development', date: 'Today, 09:05 AM', status: 'Present', color: 'gold' },
-  { initials: 'CO', name: 'Chiamaka Obi', course: 'Computer Basics', date: 'Today, 08:58 AM', status: 'Late', color: 'violet' },
-  { initials: 'YM', name: 'Yusuf Mohammed', course: 'Data Analysis', date: 'Yesterday', status: 'Present', color: 'green' },
-];
-
-const bars = [36, 52, 43, 68, 55, 76, 62, 88, 70, 94, 78, 100];
 
 
 function StudentWorkspace({ search }) {
-  const starter = [
-    { id: 'GK-1001', name: 'Amina Okafor', email: 'amina@example.com', phone: '08000000001', course: 'Graphics Design', status: 'Active' },
-    { id: 'GK-1002', name: 'Daniel Adeyemi', email: 'daniel@example.com', phone: '08000000002', course: 'Web Development', status: 'Active' },
-    { id: 'GK-1003', name: 'Chiamaka Obi', email: 'chiamaka@example.com', phone: '08000000003', course: 'Computer Basics', status: 'Active' },
-    { id: 'GK-1004', name: 'Yusuf Mohammed', email: 'yusuf@example.com', phone: '08000000004', course: 'Data Analysis', status: 'Inactive' }
-  ];
   const [students, setStudents] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('gpower_students_v1')) || starter; }
-    catch { return starter; }
+    try {
+      const saved = JSON.parse(localStorage.getItem('gpower_students_v1') || '[]');
+      return saved.filter(s => !['GK-1001','GK-1002','GK-1003','GK-1004'].includes(s.id));
+    } catch { return []; }
   });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -108,15 +95,11 @@ function StudentWorkspace({ search }) {
 
 
 function OperationsWorkspace({ page }) {
-  const defaults = {
-    Courses: [{id:'CR-01',name:'Computer Basics',duration:'8 weeks',fee:'25000',students:24},{id:'CR-02',name:'Graphics Design',duration:'10 weeks',fee:'40000',students:18},{id:'CR-03',name:'Web Development',duration:'12 weeks',fee:'60000',students:15}],
-    Instructors: [{id:'IN-01',name:'Mr. Samuel',specialty:'Computer Fundamentals',phone:'08000000011',status:'Active'},{id:'IN-02',name:'Miss Esther',specialty:'Graphics Design',phone:'08000000012',status:'Active'}],
-    Attendance: [],
-    Payments: []
-  };
   const [records,setRecords] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('gpower_'+page.toLowerCase()+'_v1')) || defaults[page] || []; }
-    catch { return defaults[page] || []; }
+    try {
+      const saved = JSON.parse(localStorage.getItem('gpower_'+page.toLowerCase()+'_v1') || '[]');
+      return saved.filter(r => !['CR-01','CR-02','CR-03','IN-01','IN-02'].includes(r.id));
+    } catch { return []; }
   });
   const [formOpen,setFormOpen] = useState(false);
   const [draft,setDraft] = useState({});
@@ -219,7 +202,7 @@ function App() {
         <div className="content">
           {active === "Students" ? <StudentWorkspace search={search} /> : ["Courses","Instructors","Attendance","Payments","Reports","AI Assistant","Settings"].includes(active) ? <OperationsWorkspace page={active} /> : <>
           <div className="welcome-row">
-            <div><div className="eyebrow"><span className="live-dot"/> CENTRE OVERVIEW</div><h1>Good afternoon, Admin<span>.</span></h1><p>Here’s what’s happening at your training centre today.</p></div>
+            <div><div className="eyebrow"><span className="live-dot"/> CENTRE OVERVIEW</div><h1>Good afternoon, Admin<span>.</span></h1><p>Your centre activity and records will appear here.</p></div>
             <button className="date-pill"><CalendarDays size={16}/> December 30, 2026 <ChevronDown size={14}/></button>
           </div>
 
@@ -239,8 +222,8 @@ function App() {
           <section className="middle-grid">
             <article className="panel enrollment-panel">
               <div className="panel-heading"><div><h2>Enrolment overview</h2><p>Student registrations through the year</p></div><button className="select-period">This year <ChevronDown size={14}/></button></div>
-              <div className="chart-summary"><strong>128</strong><span><ArrowUpRight size={14}/> 12.8% <small>vs last year</small></span></div>
-              <div className="bar-chart" aria-label="Illustrative monthly enrolment chart">{bars.map((height, i) => <div className="bar-column" key={i}><div className={`bar ${i === 9 ? 'bar-highlight' : ''}`} style={{height: height + '%'}}/><span>{['J','F','M','A','M','J','J','A','S','O','N','D'][i]}</span></div>)}</div>
+              <div className="chart-summary"><strong>0</strong><span>No enrolment data yet</span></div>
+<div className="chart-empty">Your enrolment chart will appear here when real student registrations are added.</div>)}</div>
             </article>
             <article className="panel quick-panel">
               <div className="panel-heading"><div><h2>Quick actions</h2><p>Shortcuts to common tasks</p></div></div>
@@ -255,8 +238,7 @@ function App() {
           <section className="panel activity-panel">
             <div className="panel-heading activity-heading"><div><h2>Recent student activity</h2><p>A snapshot of the latest learner updates</p></div><button className="text-action" onClick={() => selectPage('Students')}>View all students <span>→</span></button></div>
             <div className="table-wrap"><table><thead><tr><th>STUDENT</th><th>COURSE</th><th>LAST ACTIVITY</th><th>STATUS</th></tr></thead><tbody>
-              {learners.filter(l => (l.name + l.course).toLowerCase().includes(search.toLowerCase())).map(person => <tr key={person.name}><td><div className="student-cell"><div className={`student-avatar ${person.color}`}>{person.initials}</div><strong>{person.name}</strong></div></td><td>{person.course}</td><td>{person.date}</td><td><span className={`status ${person.status.toLowerCase()}`}><i/>{person.status}</span></td></tr>)}
-              {learners.filter(l => (l.name + l.course).toLowerCase().includes(search.toLowerCase())).length === 0 && <tr><td colSpan="4" className="empty-state">No matching demo records.</td></tr>}
+<tr><td colSpan="4" className="empty-state">No student activity yet. Register a learner to get started.</td></tr>
             </tbody></table></div>
           </section>
 
