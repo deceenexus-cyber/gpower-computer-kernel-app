@@ -3,7 +3,7 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays,
   BarChart3, ChevronDown, CircleHelp, Command, CreditCard,
   GraduationCap, LayoutDashboard, Menu, MoreHorizontal, Search, Settings,
-  ShieldCheck, Sparkles, Users, Wallet, X
+  ShieldCheck, Sparkles, Users, Wallet, X, UserPlus, Pencil, Trash2, Save
 } from 'lucide-react';
 
 const navGroups = [
@@ -38,6 +38,73 @@ const learners = [
 ];
 
 const bars = [36, 52, 43, 68, 55, 76, 62, 88, 70, 94, 78, 100];
+
+
+function StudentWorkspace({ search }) {
+  const starter = [
+    { id: 'GK-1001', name: 'Amina Okafor', email: 'amina@example.com', phone: '08000000001', course: 'Graphics Design', status: 'Active' },
+    { id: 'GK-1002', name: 'Daniel Adeyemi', email: 'daniel@example.com', phone: '08000000002', course: 'Web Development', status: 'Active' },
+    { id: 'GK-1003', name: 'Chiamaka Obi', email: 'chiamaka@example.com', phone: '08000000003', course: 'Computer Basics', status: 'Active' },
+    { id: 'GK-1004', name: 'Yusuf Mohammed', email: 'yusuf@example.com', phone: '08000000004', course: 'Data Analysis', status: 'Inactive' }
+  ];
+  const [students, setStudents] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('gpower_students_v1')) || starter; }
+    catch { return starter; }
+  });
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ name: '', email: '', phone: '', course: 'Computer Basics', status: 'Active' });
+  const [feedback, setFeedback] = useState('');
+  React.useEffect(() => { localStorage.setItem('gpower_students_v1', JSON.stringify(students)); }, [students]);
+  const filtered = students.filter(s => (s.name + ' ' + s.email + ' ' + s.course + ' ' + s.id).toLowerCase().includes((search || '').toLowerCase()));
+  const openNew = () => { setEditingId(null); setForm({ name: '', email: '', phone: '', course: 'Computer Basics', status: 'Active' }); setShowForm(true); };
+  const openEdit = (s) => { setEditingId(s.id); setForm({ name: s.name, email: s.email || '', phone: s.phone, course: s.course, status: s.status }); setShowForm(true); };
+  const saveStudent = (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.phone.trim()) return;
+    if (editingId) {
+      setStudents(old => old.map(s => s.id === editingId ? { ...s, ...form, name: form.name.trim() } : s));
+      setFeedback('Student record updated.');
+    } else {
+      setStudents(old => [{ ...form, id: 'GK-' + String(Date.now()).slice(-6), name: form.name.trim() }, ...old]);
+      setFeedback('New student registered.');
+    }
+    setShowForm(false);
+  };
+  const removeStudent = (id) => {
+    if (window.confirm('Delete this student record? This cannot be undone.')) {
+      setStudents(old => old.filter(s => s.id !== id));
+      setFeedback('Student record deleted.');
+    }
+  };
+  return (
+    <div className="students-workspace">
+      <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> LEARNER RECORDS</div><h1>Students<span>.</span></h1><p>Register and manage learners at GPower Computer Kernel.</p></div><button className="primary-action" onClick={openNew}><UserPlus size={16}/> Add student</button></div>
+      {feedback && <div className="notice"><ShieldCheck size={17}/><span>{feedback}</span><button onClick={() => setFeedback('')}><X size={15}/></button></div>}
+      <div className="student-stats">
+        <article className="metric-card"><div className="metric-top"><span>Total registered</span><div className="metric-icon"><Users size={18}/></div></div><div className="metric-value">{students.length}</div><div className="metric-foot">All learner records</div></article>
+        <article className="metric-card"><div className="metric-top"><span>Active learners</span><div className="metric-icon metric-icon-3"><Activity size={18}/></div></div><div className="metric-value">{students.filter(s => s.status === 'Active').length}</div><div className="metric-foot">Currently enrolled</div></article>
+        <article className="metric-card"><div className="metric-top"><span>Inactive learners</span><div className="metric-icon metric-icon-2"><Users size={18}/></div></div><div className="metric-value">{students.filter(s => s.status === 'Inactive').length}</div><div className="metric-foot">Not currently active</div></article>
+      </div>
+      <section className="panel activity-panel"><div className="panel-heading activity-heading"><div><h2>All students</h2><p>{filtered.length} record(s) found</p></div><span className="local-label">LOCAL RECORDS</span></div>
+        <div className="table-wrap"><table><thead><tr><th>STUDENT</th><th>STUDENT ID</th><th>COURSE</th><th>PHONE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
+          {filtered.map(s => <tr key={s.id}><td><div className="student-cell"><div className="student-avatar rose">{s.name.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase()}</div><div><strong>{s.name}</strong><div className="student-email">{s.email || 'No email added'}</div></div></div></td><td>{s.id}</td><td>{s.course}</td><td>{s.phone}</td><td><span className={'status ' + (s.status === 'Active' ? 'present' : 'late')}><i/>{s.status}</span></td><td><div className="row-actions"><button aria-label="Edit student" onClick={() => openEdit(s)}><Pencil size={15}/></button><button aria-label="Delete student" onClick={() => removeStudent(s.id)}><Trash2 size={15}/></button></div></td></tr>)}
+          {filtered.length === 0 && <tr><td colSpan="6" className="empty-state">No matching student records.</td></tr>}
+        </tbody></table></div>
+      </section>
+      <p className="storage-note"><ShieldCheck size={14}/> Saved on this device/browser for now. Cloud database sync comes next.</p>
+      {showForm && <div className="modal-backdrop"><form className="student-modal" onSubmit={saveStudent}>
+        <div className="modal-heading"><div><h2>{editingId ? 'Edit student' : 'Register a student'}</h2><p>Enter the learner details below.</p></div><button type="button" className="icon-button" onClick={() => setShowForm(false)}><X size={19}/></button></div>
+        <label>Full name<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Ada Okafor"/></label>
+        <label>Email address <span>(optional)</span><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="student@example.com"/></label>
+        <label>Phone number<input required value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="080..."/></label>
+        <label>Course<select value={form.course} onChange={e => setForm({ ...form, course: e.target.value })}><option>Computer Basics</option><option>Graphics Design</option><option>Web Development</option><option>Data Analysis</option><option>Microsoft Office</option><option>Video Editing</option><option>Other</option></select></label>
+        <label>Enrollment status<select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option>Active</option><option>Inactive</option></select></label>
+        <div className="modal-actions"><button type="button" className="secondary-action" onClick={() => setShowForm(false)}>Cancel</button><button type="submit" className="primary-action"><Save size={15}/>{editingId ? 'Save changes' : 'Register student'}</button></div>
+      </form></div>}
+    </div>
+  );
+}
 
 function App() {
   const [active, setActive] = useState('Overview');
@@ -100,6 +167,7 @@ function App() {
         </header>
 
         <div className="content">
+          {active === "Students" ? <StudentWorkspace search={search} /> : <>
           <div className="welcome-row">
             <div><div className="eyebrow"><span className="live-dot"/> CENTRE OVERVIEW</div><h1>Good afternoon, Admin<span>.</span></h1><p>Here’s what’s happening at your training centre today.</p></div>
             <button className="date-pill"><CalendarDays size={16}/> December 30, 2026 <ChevronDown size={14}/></button>
@@ -143,6 +211,7 @@ function App() {
           </section>
 
           <footer className="footer"><span>© 2026 GPOWER COMPUTER KERNEL</span><span>Built for learning. Designed for growth.</span></footer>
+          </>}
         </div>
       </main>
     </div>
