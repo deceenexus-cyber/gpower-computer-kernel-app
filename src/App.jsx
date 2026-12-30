@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from './lib/supabase.js';
+import { getRows, insertRow, updateRow, deleteRow, getCentreSettings, saveCentreSettings } from './lib/gpowerData.js';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays,
   BarChart3, ChevronDown, CircleHelp, Command, CreditCard,
@@ -32,115 +33,55 @@ const metrics = [
 ];
 
 
-function StudentWorkspace({ search }) {
-  const [students, setStudents] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('gpower_students_v1') || '[]');
-      return saved.filter(s => !['GK-1001','GK-1002','GK-1003','GK-1004'].includes(s.id));
-    } catch { return []; }
-  });
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', course: 'Computer Basics', status: 'Active' });
-  const [feedback, setFeedback] = useState('');
-  React.useEffect(() => { localStorage.setItem('gpower_students_v1', JSON.stringify(students)); }, [students]);
-  const filtered = students.filter(s => (s.name + ' ' + s.email + ' ' + s.course + ' ' + s.id).toLowerCase().includes((search || '').toLowerCase()));
-  const openNew = () => { setEditingId(null); setForm({ name: '', email: '', phone: '', course: 'Computer Basics', status: 'Active' }); setShowForm(true); };
-  const openEdit = (s) => { setEditingId(s.id); setForm({ name: s.name, email: s.email || '', phone: s.phone, course: s.course, status: s.status }); setShowForm(true); };
-  const saveStudent = (e) => {
-    e.preventDefault();
-    if (!form.name.trim() || !form.phone.trim()) return;
-    if (editingId) {
-      setStudents(old => old.map(s => s.id === editingId ? { ...s, ...form, name: form.name.trim() } : s));
-      setFeedback('Student record updated.');
-    } else {
-      setStudents(old => [{ ...form, id: 'GK-' + String(Date.now()).slice(-6), name: form.name.trim() }, ...old]);
-      setFeedback('New student registered.');
-    }
-    setShowForm(false);
-  };
-  const removeStudent = (id) => {
-    if (window.confirm('Delete this student record? This cannot be undone.')) {
-      setStudents(old => old.filter(s => s.id !== id));
-      setFeedback('Student record deleted.');
-    }
-  };
-  return (
-    <div className="students-workspace">
-      <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> LEARNER RECORDS</div><h1>Students<span>.</span></h1><p>Register and manage learners at GPower Computer Kernel.</p></div><button className="primary-action" onClick={openNew}><UserPlus size={16}/> Add student</button></div>
-      {feedback && <div className="notice"><ShieldCheck size={17}/><span>{feedback}</span><button onClick={() => setFeedback('')}><X size={15}/></button></div>}
-      <div className="student-stats">
-        <article className="metric-card"><div className="metric-top"><span>Total registered</span><div className="metric-icon"><Users size={18}/></div></div><div className="metric-value">{students.length}</div><div className="metric-foot">All learner records</div></article>
-        <article className="metric-card"><div className="metric-top"><span>Active learners</span><div className="metric-icon metric-icon-3"><Activity size={18}/></div></div><div className="metric-value">{students.filter(s => s.status === 'Active').length}</div><div className="metric-foot">Currently enrolled</div></article>
-        <article className="metric-card"><div className="metric-top"><span>Inactive learners</span><div className="metric-icon metric-icon-2"><Users size={18}/></div></div><div className="metric-value">{students.filter(s => s.status === 'Inactive').length}</div><div className="metric-foot">Not currently active</div></article>
-      </div>
-      <section className="panel activity-panel"><div className="panel-heading activity-heading"><div><h2>All students</h2><p>{filtered.length} record(s) found</p></div><span className="local-label">LOCAL RECORDS</span></div>
-        <div className="table-wrap"><table><thead><tr><th>STUDENT</th><th>STUDENT ID</th><th>COURSE</th><th>PHONE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
-          {filtered.map(s => <tr key={s.id}><td><div className="student-cell"><div className="student-avatar rose">{s.name.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase()}</div><div><strong>{s.name}</strong><div className="student-email">{s.email || 'No email added'}</div></div></div></td><td>{s.id}</td><td>{s.course}</td><td>{s.phone}</td><td><span className={'status ' + (s.status === 'Active' ? 'present' : 'late')}><i/>{s.status}</span></td><td><div className="row-actions"><button aria-label="Edit student" onClick={() => openEdit(s)}><Pencil size={15}/></button><button aria-label="Delete student" onClick={() => removeStudent(s.id)}><Trash2 size={15}/></button></div></td></tr>)}
-          {filtered.length === 0 && <tr><td colSpan="6" className="empty-state">No matching student records.</td></tr>}
-        </tbody></table></div>
-      </section>
-      <p className="storage-note"><ShieldCheck size={14}/> Saved on this device/browser for now. Cloud database sync comes next.</p>
-      {showForm && <div className="modal-backdrop"><form className="student-modal" onSubmit={saveStudent}>
-        <div className="modal-heading"><div><h2>{editingId ? 'Edit student' : 'Register a student'}</h2><p>Enter the learner details below.</p></div><button type="button" className="icon-button" onClick={() => setShowForm(false)}><X size={19}/></button></div>
-        <label>Full name<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Ada Okafor"/></label>
-        <label>Email address <span>(optional)</span><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="student@example.com"/></label>
-        <label>Phone number<input required value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="080..."/></label>
-        <label>Course<select value={form.course} onChange={e => setForm({ ...form, course: e.target.value })}><option>Computer Basics</option><option>Graphics Design</option><option>Web Development</option><option>Data Analysis</option><option>Microsoft Office</option><option>Video Editing</option><option>Other</option></select></label>
-        <label>Enrollment status<select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option>Active</option><option>Inactive</option></select></label>
-        <div className="modal-actions"><button type="button" className="secondary-action" onClick={() => setShowForm(false)}>Cancel</button><button type="submit" className="primary-action"><Save size={15}/>{editingId ? 'Save changes' : 'Register student'}</button></div>
-      </form></div>}
-    </div>
-  );
+function StudentWorkspace({ search, userId }) {
+  const [students,setStudents]=useState([]), [courses,setCourses]=useState([]);
+  const [showForm,setShowForm]=useState(false), [editingId,setEditingId]=useState(null);
+  const [form,setForm]=useState({name:'',email:'',phone:'',course_id:'',status:'active'});
+  const [feedback,setFeedback]=useState(''), [busy,setBusy]=useState(false);
+  const load=async()=>{try{const [s,c]=await Promise.all([getRows('students',userId,'*,courses(name)'),getRows('courses',userId)]);setStudents(s.map(x=>({...x,name:x.full_name,course:x.courses?.name||'Unassigned',status:x.status[0].toUpperCase()+x.status.slice(1)})));setCourses(c);}catch(e){setFeedback(e.message);}};
+  React.useEffect(()=>{load();},[userId]);
+  const filtered=students.filter(s=>(s.name+' '+s.email+' '+s.course+' '+(s.student_code||'')).toLowerCase().includes((search||'').toLowerCase()));
+  const openNew=()=>{setEditingId(null);setForm({name:'',email:'',phone:'',course_id:'',status:'active'});setShowForm(true);};
+  const openEdit=s=>{setEditingId(s.id);setForm({name:s.name,email:s.email||'',phone:s.phone||'',course_id:s.course_id||'',status:s.status.toLowerCase()});setShowForm(true);};
+  const saveStudent=async e=>{e.preventDefault();setBusy(true);try{const payload={full_name:form.name.trim(),email:form.email||null,phone:form.phone||null,course_id:form.course_id||null,status:form.status,enrollment_date:editingId?undefined:new Date().toISOString().slice(0,10)};if(editingId){delete payload.enrollment_date;await updateRow('students',userId,editingId,payload);}else await insertRow('students',userId,payload);setShowForm(false);setFeedback(editingId?'Student updated in cloud.':'Student registered in cloud.');await load();}catch(e){setFeedback(e.message);}finally{setBusy(false);}};
+  const removeStudent=async id=>{if(!window.confirm('Delete this student record? Related attendance entries will also be removed.'))return;try{await deleteRow('students',userId,id);setFeedback('Student deleted from cloud.');await load();}catch(e){setFeedback(e.message);}};
+  return <div className="students-workspace"><div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> LEARNER RECORDS</div><h1>Students<span>.</span></h1><p>Register and manage learners at GPower Computer Kernel.</p></div><button className="primary-action" onClick={openNew}><UserPlus size={16}/> Add student</button></div>
+  {feedback&&<div className="notice"><ShieldCheck size={17}/><span>{feedback}</span><button onClick={()=>setFeedback('')}><X size={15}/></button></div>}
+  <div className="student-stats"><article className="metric-card"><div className="metric-top">Total registered</div><div className="metric-value">{students.length}</div><div className="metric-foot">Cloud records</div></article><article className="metric-card"><div className="metric-top">Active learners</div><div className="metric-value">{students.filter(s=>s.status==='Active').length}</div></article><article className="metric-card"><div className="metric-top">Inactive learners</div><div className="metric-value">{students.filter(s=>s.status==='Inactive').length}</div></article></div>
+  <section className="panel activity-panel"><div className="panel-heading activity-heading"><div><h2>All students</h2><p>{filtered.length} record(s) found</p></div><span className="local-label">CLOUD SYNC</span></div><div className="table-wrap"><table><thead><tr><th>STUDENT</th><th>STUDENT ID</th><th>COURSE</th><th>PHONE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{filtered.map(s=><tr key={s.id}><td><div className="student-cell"><div className="student-avatar rose">{s.name.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase()}</div><div><strong>{s.name}</strong><div className="student-email">{s.email||'No email added'}</div></div></div></td><td>{s.student_code||s.id.slice(0,8).toUpperCase()}</td><td>{s.course}</td><td>{s.phone||'—'}</td><td><span className={'status '+(s.status==='Active'?'present':'late')}><i/>{s.status}</span></td><td><div className="row-actions"><button onClick={()=>openEdit(s)} aria-label="Edit student"><Pencil size={15}/></button><button onClick={()=>removeStudent(s.id)} aria-label="Delete student"><Trash2 size={15}/></button></div></td></tr>)}{!filtered.length&&<tr><td colSpan="6" className="empty-state">No matching student records.</td></tr>}</tbody></table></div></section>
+  <p className="storage-note"><ShieldCheck size={14}/> Records are stored in the secure GPOWER cloud database.</p>
+  {showForm&&<div className="modal-backdrop"><form className="student-modal" onSubmit={saveStudent}><div className="modal-heading"><div><h2>{editingId?'Edit student':'Register a student'}</h2><p>Details sync to the centre database.</p></div><button type="button" className="icon-button" onClick={()=>setShowForm(false)}><X size={19}/></button></div>
+  <label>Full name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Email address <span>(optional)</span><input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label><label>Phone number<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label><label>Course<select value={form.course_id} onChange={e=>setForm({...form,course_id:e.target.value})}><option value="">Unassigned</option>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Enrollment status<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}><option value="active">Active</option><option value="inactive">Inactive</option><option value="graduated">Graduated</option></select></label><div className="modal-actions"><button type="button" className="secondary-action" onClick={()=>setShowForm(false)}>Cancel</button><button disabled={busy} type="submit" className="primary-action"><Save size={15}/>{busy?'Saving…':editingId?'Save changes':'Register student'}</button></div></form></div>}</div>;
 }
 
-
-function OperationsWorkspace({ page }) {
-  const [records,setRecords] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('gpower_'+page.toLowerCase()+'_v1') || '[]');
-      return saved.filter(r => !['CR-01','CR-02','CR-03','IN-01','IN-02'].includes(r.id));
-    } catch { return []; }
-  });
-  const [formOpen,setFormOpen] = useState(false);
-  const [draft,setDraft] = useState({});
-  const [message,setMessage] = useState('');
-  React.useEffect(() => { localStorage.setItem('gpower_'+page.toLowerCase()+'_v1',JSON.stringify(records)); },[records,page]);
-  const config = {
-    Courses:{desc:'Create and maintain the training programmes offered at your centre.',fields:[['name','Course name'],['duration','Duration'],['fee','Course fee (₦)']],headers:['COURSE','DURATION','FEE','ENROLLED']},
-    Instructors:{desc:'Keep instructor profiles and teaching assignments organised.',fields:[['name','Instructor name'],['specialty','Specialty'],['phone','Phone number']],headers:['INSTRUCTOR','SPECIALTY','PHONE','STATUS']},
-    Payments:{desc:'Record learner fee payments and keep a simple payment register.',fields:[['student','Student name'],['amount','Amount paid (₦)'],['method','Payment method']],headers:['STUDENT','AMOUNT','METHOD','DATE']},
-    Attendance:{desc:'Record daily attendance for learners in your classes.',fields:[['student','Student name'],['course','Course']],headers:['STUDENT','COURSE','DATE','ATTENDANCE']}
-  }[page];
-  const save = e => {
-    e.preventDefault();
-    const row = {...draft,id:'GK-'+Date.now().toString().slice(-7),date:new Date().toLocaleDateString('en-NG')};
-    setRecords(old=>[row,...old]); setDraft({}); setFormOpen(false); setMessage(page==='Payments'?'Payment recorded.':page==='Attendance'?'Attendance entry added.':page==='Courses'?'Course created.':'Instructor added.');
-  };
-  const mark = (id,status) => setRecords(old=>old.map(r=>r.id===id?{...r,status}:r));
-  const remove = id => { if(window.confirm('Delete this record?')) setRecords(old=>old.filter(r=>r.id!==id)); };
-  const money = n => '₦'+Number(n||0).toLocaleString('en-NG');
-  if(page==='Reports') return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE INSIGHTS</div><h1>Reports & Analytics<span>.</span></h1><p>Summary of the information currently saved in this browser.</p></div><button className="secondary-action" onClick={()=>window.print()}>Print report</button></div><div className="student-stats"><article className="metric-card"><div className="metric-top">Students registered</div><div className="metric-value">{(()=>{try{return JSON.parse(localStorage.getItem('gpower_students_v1')||'[]').length}catch{return 0}})()}</div></article><article className="metric-card"><div className="metric-top">Payments recorded</div><div className="metric-value">{(()=>{try{return JSON.parse(localStorage.getItem('gpower_payments_v1')||'[]').length}catch{return 0}})()}</div></article><article className="metric-card"><div className="metric-top">Total payments</div><div className="metric-value">{money((()=>{try{return JSON.parse(localStorage.getItem('gpower_payments_v1')||'[]').reduce((a,b)=>a+Number(b.amount||0),0)}catch{return 0}})())}</div></article></div><div className="panel report-note"><h2>Reporting note</h2><p>These summaries reflect entries stored on this device only. Once the secure cloud database is connected, reports can cover all authorised staff and devices.</p></div></div>;
-  if(page==='Settings') return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">WORKSPACE PREFERENCES</div><h1>Settings<span>.</span></h1><p>Manage basic centre information shown in this workspace.</p></div></div><SettingsPanel/></div>;
-  if(page==='AI Assistant') return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">GPOWER INTELLIGENCE</div><h1>AI Assistant<span>.</span></h1><p>Your future AI helper for training operations and learning support.</p></div></div><div className="panel ai-placeholder"><div className="ai-orb"><Sparkles size={27}/></div><h2>Your training-centre assistant</h2><p>The assistant interface is ready for the AI service connection. Live AI answers are not enabled yet because no provider key has been configured.</p><div className="ai-capabilities"><span>Course explanations</span><span>Learning support</span><span>Admin insights</span></div></div></div>;
-  if(!config) return null;
-  const columns = page==='Courses' ? ['name','duration','fee','students'] : page==='Instructors' ? ['name','specialty','phone','status'] : page==='Payments' ? ['student','amount','method','date'] : ['student','course','date','status'];
-  return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE MANAGEMENT</div><h1>{page}<span>.</span></h1><p>{config.desc}</p></div><button className="primary-action" onClick={()=>{setDraft({});setFormOpen(true)}}>{page==='Payments'?'Record payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create course':'Add instructor'}</button></div>
-    {message&&<div className="notice"><ShieldCheck size={16}/><span>{message}</span><button onClick={()=>setMessage('')}><X size={14}/></button></div>}
-    <section className="panel activity-panel"><div className="panel-heading activity-heading"><div><h2>{page} register</h2><p>{records.length} record(s)</p></div><span className="local-label">LOCAL RECORDS</span></div><div className="table-wrap"><table><thead><tr>{config.headers.map(h=><th key={h}>{h}</th>)}<th>ACTIONS</th></tr></thead><tbody>{records.map(r=><tr key={r.id}>{columns.map(k=><td key={k}>{k==='fee'||k==='amount'?money(r[k]):k==='status'?<span className={'status '+(r[k]==='Present'||r[k]==='Active'?'present':'late')}><i/>{r[k]||'Pending'}</span>:r[k]||'—'}</td>)}<td><div className="row-actions">{page==='Attendance'&&<><button onClick={()=>mark(r.id,'Present')}>Present</button><button onClick={()=>mark(r.id,'Absent')}>Absent</button></>}<button onClick={()=>remove(r.id)} aria-label="Delete record"><Trash2 size={15}/></button></div></td></tr>)}{records.length===0&&<tr><td colSpan={config.headers.length+1} className="empty-state">No records yet. Use the button above to add the first one.</td></tr>}</tbody></table></div></section>
-    <p className="storage-note"><ShieldCheck size={14}/> Saved locally in this browser. Cloud sync is a separate next step.</p>
-    {formOpen&&<div className="modal-backdrop"><form className="student-modal" onSubmit={save}><div className="modal-heading"><div><h2>{page==='Payments'?'Record a payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create a course':'Add instructor'}</h2><p>Complete the details to save this entry.</p></div><button type="button" className="icon-button" onClick={()=>setFormOpen(false)}><X size={18}/></button></div>{config.fields.map(([key,label])=><label key={key}>{label}<input required type={key==='fee'||key==='amount'?'number':'text'} min={key==='fee'||key==='amount'?'0':undefined} value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}<div className="modal-actions"><button type="button" className="secondary-action" onClick={()=>setFormOpen(false)}>Cancel</button><button className="primary-action" type="submit"><Save size={15}/>Save record</button></div></form></div>}
-  </div>;
+function OperationsWorkspace({ page, userId }) {
+ const [records,setRecords]=useState([]),[students,setStudents]=useState([]),[courses,setCourses]=useState([]),[formOpen,setFormOpen]=useState(false),[draft,setDraft]=useState({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const table={Courses:'courses',Instructors:'instructors',Attendance:'attendance',Payments:'payments'}[page];
+ const load=async()=>{try{if(table){const data=await getRows(table,userId);setRecords(data);}if(['Attendance','Payments'].includes(page)){const [s,c]=await Promise.all([getRows('students',userId),getRows('courses',userId)]);setStudents(s);setCourses(c);}}catch(e){setMessage(e.message);}};
+ React.useEffect(()=>{load();},[page,userId]);
+ const config={
+ Courses:{desc:'Create and maintain the training programmes offered at your centre.',fields:[['name','Course name'],['duration','Duration'],['fee','Course fee (₦)']],headers:['COURSE','DURATION','FEE']},
+ Instructors:{desc:'Keep instructor profiles and teaching assignments organised.',fields:[['full_name','Instructor name'],['specialty','Specialty'],['phone','Phone number']],headers:['INSTRUCTOR','SPECIALTY','PHONE']},
+ Payments:{desc:'Record learner fee payments and keep a payment register.',fields:[['student_id','Student'],['amount','Amount paid (₦)'],['payment_method','Payment method']],headers:['STUDENT','AMOUNT','METHOD','DATE']},
+ Attendance:{desc:'Record daily attendance for learners in your classes.',fields:[['student_id','Student'],['course_id','Course'],['status','Attendance']],headers:['STUDENT','COURSE','DATE','ATTENDANCE']}
+ }[page];
+ const save=async e=>{e.preventDefault();setBusy(true);try{let values={...draft};if(page==='Courses')values.fee=Number(values.fee||0);if(page==='Payments'){values.amount=Number(values.amount);values.payment_date=new Date().toISOString().slice(0,10);}if(page==='Attendance'){values.attendance_date=new Date().toISOString().slice(0,10);}await insertRow(table,userId,values);setDraft({});setFormOpen(false);setMessage('Saved successfully to the cloud database.');await load();}catch(e){setMessage(e.message);}finally{setBusy(false);}};
+ const remove=async id=>{if(!window.confirm('Delete this record?'))return;try{await deleteRow(table,userId,id);await load();setMessage('Record deleted.');}catch(e){setMessage(e.message);}};
+ const mark=async(id,status)=>{try{await updateRow('attendance',userId,id,{status:status.toLowerCase()});await load();}catch(e){setMessage(e.message);}};
+ const money=n=>'₦'+Number(n||0).toLocaleString('en-NG');
+ if(page==='Reports')return <ReportsWorkspace userId={userId}/>;
+ if(page==='Settings')return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">WORKSPACE PREFERENCES</div><h1>Settings<span>.</span></h1><p>Manage centre information.</p></div></div><SettingsPanel userId={userId}/></div>;
+ if(page==='AI Assistant')return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">GPOWER INTELLIGENCE</div><h1>AI Assistant<span>.</span></h1><p>Your future AI helper for training operations.</p></div></div><div className="panel ai-placeholder"><div className="ai-orb"><Sparkles size={27}/></div><h2>Your training-centre assistant</h2><p>The interface is ready, but live AI answers are not enabled until an AI provider is configured.</p><div className="ai-capabilities"><span>Course explanations</span><span>Learning support</span><span>Admin insights</span></div></div></div>;
+ const studentName=id=>students.find(s=>s.id===id)?.full_name||'Unknown student', courseName=id=>courses.find(c=>c.id===id)?.name||'—';
+ return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE MANAGEMENT</div><h1>{page}<span>.</span></h1><p>{config.desc}</p></div><button className="primary-action" onClick={()=>{setDraft({});setFormOpen(true)}}>{page==='Payments'?'Record payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create course':'Add instructor'}</button></div>
+ {message&&<div className="notice"><ShieldCheck size={16}/><span>{message}</span><button onClick={()=>setMessage('')}><X size={14}/></button></div>}
+ <section className="panel activity-panel"><div className="panel-heading activity-heading"><div><h2>{page} register</h2><p>{records.length} cloud record(s)</p></div><span className="local-label">CLOUD SYNC</span></div><div className="table-wrap"><table><thead><tr>{config.headers.map(h=><th key={h}>{h}</th>)}<th>ACTIONS</th></tr></thead><tbody>{records.map(r=><tr key={r.id}>{page==='Courses'?<><td>{r.name}</td><td>{r.duration||'—'}</td><td>{money(r.fee)}</td></>:page==='Instructors'?<><td>{r.full_name}</td><td>{r.specialty||'—'}</td><td>{r.phone||'—'}</td></>:page==='Payments'?<><td>{studentName(r.student_id)}</td><td>{money(r.amount)}</td><td>{r.payment_method}</td><td>{r.payment_date}</td></>:<><td>{studentName(r.student_id)}</td><td>{courseName(r.course_id)}</td><td>{r.attendance_date}</td><td><span className={'status '+(r.status==='present'?'present':'late')}>{r.status}</span></td></>}<td><div className="row-actions">{page==='Attendance'&&<><button onClick={()=>mark(r.id,'present')}>Present</button><button onClick={()=>mark(r.id,'absent')}>Absent</button></>}<button onClick={()=>remove(r.id)} aria-label="Delete record"><Trash2 size={15}/></button></div></td></tr>)}{!records.length&&<tr><td colSpan={config.headers.length+1} className="empty-state">No records yet. Add the first one.</td></tr>}</tbody></table></div></section><p className="storage-note"><ShieldCheck size={14}/> Changes are saved to the secure cloud database.</p>
+ {formOpen&&<div className="modal-backdrop"><form className="student-modal" onSubmit={save}><div className="modal-heading"><div><h2>{page==='Payments'?'Record a payment':page==='Attendance'?'Add attendance':page==='Courses'?'Create a course':'Add instructor'}</h2><p>Complete the details to save this entry.</p></div><button type="button" className="icon-button" onClick={()=>setFormOpen(false)}><X size={18}/></button></div>{config.fields.map(([key,label])=><label key={key}>{label}{key==='student_id'?<select required value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}><option value="">Select student</option>{students.map(s=><option key={s.id} value={s.id}>{s.full_name}</option>)}</select>:key==='course_id'?<select value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}><option value="">No course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>:key==='status'?<select value={draft[key]||'present'} onChange={e=>setDraft({...draft,[key]:e.target.value})}><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option></select>:<input required type={key==='fee'||key==='amount'?'number':'text'} min={key==='fee'||key==='amount'?'0':undefined} value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}/>}</label>)}{page==='Payments'&&<label>Reference (optional)<input value={draft.reference||''} onChange={e=>setDraft({...draft,reference:e.target.value})}/></label>}<div className="modal-actions"><button type="button" className="secondary-action" onClick={()=>setFormOpen(false)}>Cancel</button><button disabled={busy} className="primary-action" type="submit"><Save size={15}/>{busy?'Saving…':'Save record'}</button></div></form></div>}</div>;
 }
-function SettingsPanel(){
- const [centre,setCentre]=useState(()=>{try{return JSON.parse(localStorage.getItem('gpower_settings')||'{"name":"GPower Computer Kernel","email":"","phone":"","address":""}')}catch{return {name:'GPower Computer Kernel',email:'',phone:'',address:''}}});
- const [saved,setSaved]=useState(false);
- const update=(k,v)=>setCentre(old=>({...old,[k]:v}));
- const save=e=>{e.preventDefault();localStorage.setItem('gpower_settings',JSON.stringify(centre));setSaved(true)};
- return <form className="panel settings-form" onSubmit={save}><h2>Centre profile</h2><p>Basic organisation details.</p>{[['name','Centre name'],['email','Contact email'],['phone','Phone number'],['address','Centre address']].map(([k,l])=><label key={k}>{l}<input value={centre[k]||''} onChange={e=>update(k,e.target.value)}/></label>)}<button className="primary-action" type="submit"><Save size={15}/> Save settings</button>{saved&&<span className="settings-saved">Settings saved on this device.</span>}</form>;
-}
+function ReportsWorkspace({userId}){const [data,setData]=useState({students:[],payments:[]});const [error,setError]=useState('');React.useEffect(()=>{Promise.all([getRows('students',userId),getRows('payments',userId)]).then(([students,payments])=>setData({students,payments})).catch(e=>setError(e.message));},[userId]);const total=data.payments.reduce((n,p)=>n+Number(p.amount||0),0);return <div className="operations-workspace"><div className="welcome-row"><div><div className="eyebrow">CENTRE INSIGHTS</div><h1>Reports & Analytics<span>.</span></h1><p>Live summary of centre records.</p></div><button className="secondary-action" onClick={()=>window.print()}>Print report</button></div>{error&&<div className="notice">{error}</div>}<div className="student-stats"><article className="metric-card"><div className="metric-top">Students registered</div><div className="metric-value">{data.students.length}</div></article><article className="metric-card"><div className="metric-top">Payments recorded</div><div className="metric-value">{data.payments.length}</div></article><article className="metric-card"><div className="metric-top">Total payments</div><div className="metric-value">₦{total.toLocaleString('en-NG')}</div></article></div></div>}
+function SettingsPanel({userId}){const [centre,setCentre]=useState({centre_name:'GPower Computer Kernel',email:'',phone:'',address:''});const [saved,setSaved]=useState(false),[error,setError]=useState('');React.useEffect(()=>{getCentreSettings(userId).then(row=>{if(row)setCentre(row);}).catch(e=>setError(e.message));},[userId]);const update=(k,v)=>setCentre(old=>({...old,[k]:v}));const save=async e=>{e.preventDefault();try{await saveCentreSettings(userId,{centre_name:centre.centre_name,email:centre.email,phone:centre.phone,address:centre.address});setSaved(true);setError('');}catch(e){setError(e.message);}};return <form className="panel settings-form" onSubmit={save}><h2>Centre profile</h2><p>Basic organisation details.</p>{[['centre_name','Centre name'],['email','Contact email'],['phone','Phone number'],['address','Centre address']].map(([k,l])=><label key={k}>{l}<input value={centre[k]||''} onChange={e=>update(k,e.target.value)}/></label>)}<button className="primary-action" type="submit"><Save size={15}/> Save settings</button>{saved&&<span className="settings-saved">Settings saved to cloud.</span>}{error&&<span className="auth-error">{error}</span>}</form>}
 
-function Dashboard() {
+function Dashboard({ userId }) {
   const [active, setActive] = useState('Overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -201,7 +142,7 @@ function Dashboard() {
         </header>
 
         <div className="content">
-          {active === "Students" ? <StudentWorkspace search={search} /> : ["Courses","Instructors","Attendance","Payments","Reports","AI Assistant","Settings"].includes(active) ? <OperationsWorkspace page={active} /> : <>
+          {active === "Students" ? <StudentWorkspace search={search} userId={userId} /> : ["Courses","Instructors","Attendance","Payments","Reports","AI Assistant","Settings"].includes(active) ? <OperationsWorkspace page={active} userId={userId} /> : <>
           <div className="welcome-row">
             <div><div className="eyebrow"><span className="live-dot"/> CENTRE OVERVIEW</div><h1>Good afternoon, Admin<span>.</span></h1><p>Your centre activity and records will appear here.</p></div>
             <button className="date-pill"><CalendarDays size={16}/> December 30, 2026 <ChevronDown size={14}/></button>
@@ -292,7 +233,7 @@ function App() {
     <button className="auth-submit" disabled={busy}>{busy?'Please wait…':signup?'Create account':'Sign in'}</button>
     <button type="button" className="auth-switch" onClick={()=>{setSignup(!signup);setError('');}}> {signup?'Already have an account? Sign in':'New to GPOWER? Create administrator account'} </button>
   </form></div>;
-  return <><Dashboard/><button onClick={()=>supabase.auth.signOut()} style={{position:'fixed',right:18,bottom:16,zIndex:50,border:'1px solid #eadde0',background:'#fff',color:'#8d2438',borderRadius:8,padding:'9px 13px',fontSize:11,fontWeight:700,boxShadow:'0 3px 12px #32151a12'}}>Sign out</button></>;
+  return <><Dashboard userId={session.user.id}/><button onClick={()=>supabase.auth.signOut()} style={{position:'fixed',right:18,bottom:16,zIndex:50,border:'1px solid #eadde0',background:'#fff',color:'#8d2438',borderRadius:8,padding:'9px 13px',fontSize:11,fontWeight:700,boxShadow:'0 3px 12px #32151a12'}}>Sign out</button></>;
 }
 
 export default App;
