@@ -27,6 +27,9 @@ const navGroups = [
   { label: 'INTELLIGENCE', items: [
     { name: 'AI Assistant', icon: Sparkles },
   ]},
+  { label: 'SYSTEM', items: [
+    { name: 'Settings', icon: Settings },
+  ]},
 ];
 
 const metrics = [
@@ -321,7 +324,6 @@ function Dashboard({ userId }) {
         </nav>
         <div className="sidebar-bottom">
           <div className="support-card"><div className="support-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Get help setting up your workspace.</p><button onClick={() => setNotice('Support centre will be available soon.')}>Visit help centre <span>↗</span></button></div>
-          <button className="nav-item settings-link" onClick={() => selectPage('Settings')}><Settings size={18}/><span>Settings</span></button>
           <div className="profile-row"><div className="profile-avatar">DN</div><div className="profile-copy"><strong>Centre Admin</strong><span>Administrator</span></div><MoreHorizontal size={19}/></div>
         </div>
       </aside>
