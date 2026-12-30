@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { supabase } from './lib/supabase.js';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays,
   BarChart3, ChevronDown, CircleHelp, Command, CreditCard,
@@ -139,7 +140,7 @@ function SettingsPanel(){
  return <form className="panel settings-form" onSubmit={save}><h2>Centre profile</h2><p>Basic organisation details.</p>{[['name','Centre name'],['email','Contact email'],['phone','Phone number'],['address','Centre address']].map(([k,l])=><label key={k}>{l}<input value={centre[k]||''} onChange={e=>update(k,e.target.value)}/></label>)}<button className="primary-action" type="submit"><Save size={15}/> Save settings</button>{saved&&<span className="settings-saved">Settings saved on this device.</span>}</form>;
 }
 
-function App() {
+function Dashboard() {
   const [active, setActive] = useState('Overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -248,6 +249,50 @@ function App() {
       </main>
     </div>
   );
+}
+
+
+function App() {
+  const [session,setSession]=useState(null);
+  const [checking,setChecking]=useState(true);
+  const [signup,setSignup]=useState(false);
+  const [email,setEmail]=useState('');
+  const [password,setPassword]=useState('');
+  const [fullName,setFullName]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  React.useEffect(()=>{
+    if(!supabase){setChecking(false);setError('Cloud connection is not configured. Please contact the administrator.');return;}
+    supabase.auth.getSession().then(({data})=>{setSession(data.session);setChecking(false);});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));
+    return ()=>subscription.unsubscribe();
+  },[]);
+  const submit=async(e)=>{
+    e.preventDefault();setBusy(true);setError('');
+    try{
+      if(signup){
+        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+        if(error)throw error;
+        if(!data.session)setError('Account created. Check your email to confirm, then sign in.');
+      }else{
+        const {error}=await supabase.auth.signInWithPassword({email,password});
+        if(error)throw error;
+      }
+    }catch(err){setError(err.message||'Authentication failed.');}
+    finally{setBusy(false);}
+  };
+  if(checking)return <div className="auth-screen"><div className="auth-loading">Connecting securely to GPOWER…</div></div>;
+  if(!session)return <div className="auth-screen"><form className="auth-card" onSubmit={submit}>
+    <div className="auth-brand"><div className="auth-brand-mark"><Command size={22}/></div><div><strong>GPOWER</strong><div style={{fontSize:9,letterSpacing:2,color:'#93878a'}}>COMPUTER KERNEL</div></div></div>
+    <h1>{signup?'Create administrator account':'Welcome back'}</h1><p>{signup?'Create your secure centre administrator login.':'Sign in to access your training-centre dashboard.'}</p>
+    {signup&&<label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Administrator name"/></label>}
+    <label>Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@example.com"/></label>
+    <label>Password<input required minLength="8" type="password" autoComplete={signup?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+    {error&&<div className="auth-error">{error}</div>}
+    <button className="auth-submit" disabled={busy}>{busy?'Please wait…':signup?'Create account':'Sign in'}</button>
+    <button type="button" className="auth-switch" onClick={()=>{setSignup(!signup);setError('');}}> {signup?'Already have an account? Sign in':'New to GPOWER? Create administrator account'} </button>
+  </form></div>;
+  return <><Dashboard/><button onClick={()=>supabase.auth.signOut()} style={{position:'fixed',right:18,bottom:16,zIndex:50,border:'1px solid #eadde0',background:'#fff',color:'#8d2438',borderRadius:8,padding:'9px 13px',fontSize:11,fontWeight:700,boxShadow:'0 3px 12px #32151a12'}}>Sign out</button></>;
 }
 
 export default App;
