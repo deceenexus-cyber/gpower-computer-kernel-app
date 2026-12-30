@@ -155,3 +155,20 @@
 .student-action-card small{display:block;color:#85777b;font-size:12px;line-height:1.45}
 .student-action-arrow{margin-left:auto;color:#a71930;font-size:22px}
 @media(max-width:640px){.student-action-grid{grid-template-columns:1fr;gap:10px}.student-action-card{min-height:88px;padding:14px}}
+
+
+/* Bulk student registration table */
+.bulk-student-modal{width:min(100%,1100px);max-height:calc(100vh - 28px)}
+.bulk-table-wrap{width:100%;overflow:auto;border:1px solid #eee3e6;border-radius:9px}
+.bulk-entry-table{min-width:850px;white-space:normal}
+.bulk-entry-table th{background:#fcf8f9;padding:10px 8px}
+.bulk-entry-table td{padding:7px 6px;vertical-align:middle}
+.bulk-entry-table input,.bulk-entry-table select{width:100%;min-width:105px;height:36px;border:1px solid #e9e1e3;border-radius:6px;padding:0 8px;background:#fff;color:#382d30;font-size:11px}
+.bulk-entry-table td:nth-child(2) input{min-width:160px}
+.bulk-entry-table td:first-child{font-weight:800;color:#a71930;text-align:center}
+.bulk-remove-row{width:30px;height:30px;border:1px solid #f0dfe3;border-radius:6px;background:#fff;color:#a71930;display:grid;place-items:center}
+.bulk-remove-row:disabled{opacity:.3;cursor:not-allowed}
+.bulk-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.bulk-modal-footer>span,.bulk-photo-note{font-size:10px;color:#94878b}
+.bulk-photo-note{margin:13px 0 0}
+@media(max-width:760px){.bulk-student-modal{padding:15px}.bulk-modal-footer{align-items:flex-start;flex-direction:column}.bulk-entry-table{min-width:790px}}
